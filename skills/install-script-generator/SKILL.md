@@ -3,7 +3,7 @@ name: install-script-generator
 description: "Generate cross-platform install scripts with environment detection, verification, rollback, and docs. Use when automating installs across Windows, Linux, or macOS. Don't use for feature code, CI setup, or docs-only requests."
 license: Apache-2.0
 metadata:
-  version: 1.5.1
+  version: 1.5.2
   author: Montimage
   effort: high
 ---
@@ -110,6 +110,8 @@ steps:
 6. Emit the Phase 3 Step Completion Report from `references/reporting.md`.
 
 ### Phase 4: Documentation Generation
+
+Run this phase only when Phase 3 did not end `BLOCKED`. If Phase 3 ended `BLOCKED`, skip to Phase 5 and report the failure.
 
 1. Run the baseline documentation generator:
 

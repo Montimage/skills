@@ -21,7 +21,7 @@
 
 ## Creating a New Skill
 
-Refer to the [skill-creator](../skills/skill-creator/) skill for a comprehensive guide. The key steps are:
+Refer to the [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) skill for a comprehensive guide. The key steps are:
 
 1. Create a directory under `skills/`
 2. Write a `SKILL.md` with YAML frontmatter (`name`, `version`, `description`)

@@ -72,7 +72,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 
    Put the skill's README and `evals/evals.json` in a sibling `skills/your-skill-name-docs/` folder, never inside the skill folder.
 
-3. Follow the [skill-creator](skills/skill-creator/) guide for best practices on skill design.
+3. Follow the [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) guide for best practices on skill design.
 
 4. Update the README.md skills table with your new skill.
 
