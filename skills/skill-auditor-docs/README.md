@@ -1,6 +1,6 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
@@ -55,6 +55,6 @@ Generates `SKILL_AUDIT.md` with skill overview, risk summary table (9 categories
 
 | Path | Description |
 |---|---|
-| [`../scripts/scan_skill.py`](../scripts/scan_skill.py) | Automated pattern scanner |
-| [`../references/security-checklist.md`](../references/security-checklist.md) | Full risk taxonomy and analysis guidelines |
-| [`../references/`](../references/) | Input resolution, research contract, report template, command allowlist, install offer, step reports, self-audit notes |
+| [`../skill-auditor/scripts/scan_skill.py`](../skill-auditor/scripts/scan_skill.py) | Automated pattern scanner |
+| [`../skill-auditor/references/security-checklist.md`](../skill-auditor/references/security-checklist.md) | Full risk taxonomy and analysis guidelines |
+| [`../skill-auditor/references/`](../skill-auditor/references/) | Input resolution, research contract, report template, command allowlist, install offer, step reports, self-audit notes |

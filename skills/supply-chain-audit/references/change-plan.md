@@ -103,11 +103,24 @@ Partial approval is fine. I will apply only what you approve and re-emit Phase 4
 
 ## Rules when filling in the template
 
+Every proposed change states:
+
+- **File** — the exact path that will be created or modified.
+- **Change** — the diff snippet (added / removed lines), not a prose summary.
+- **Why** — one line linking back to a finding ID in the audit.
+- **Impact** — what could break: developer ergonomics, CI duration, install behavior. Be honest about cost, for example:
+  - `ignore-scripts=true` breaks packages that legitimately need postinstall (e.g., native modules). Call this out.
+  - A 7-day `min-release-age` delays security patches; tell the user how to fast-track an override.
+  - Pinning Actions to SHA breaks `dependabot` auto-bumps unless paired with a SHA-aware updater.
+- **Reversibility** — how to undo it (`git revert` is fine, but say so).
+
+Group changes by ecosystem, ordered by severity (Critical first). If two changes touch the same file, show them as one combined diff so the user can reason about the final state.
+
 - **Diffs, not prose.** "Add `min-release-age=7d`" is wrong. The actual unified diff is right. The user must be able to mentally apply your diff and predict the file state.
 - **Honest impact statements.** Every change has a downside; if you can't name one, you don't understand the change well enough to apply it. Use the per-ecosystem "Honest impact notes" sections as a starting point.
 - **Group related changes** under one section if they share a file or rationale. Don't split `min-release-age` and `ignore-scripts` into two sections — they live in the same file and serve the same goal.
 - **Show the surrounding context** in diffs (one or two unchanged lines above/below) so the user can place the change.
-- **Never include a change that wasn't a finding.** "While we're here, let me add Husky pre-commit hooks" is not in scope.
+- **Never include a change that wasn't a finding.** No "while I'm here" cleanups ("let me add Husky pre-commit hooks"), refactors of unrelated code, or dependency upgrades that aren't security-driven.
 - **Reversibility line** is required on every change. Even if it's "trivial — single line revert", say so.
 
 ## Approval semantics
@@ -117,3 +130,11 @@ Partial approval is fine. I will apply only what you approve and re-emit Phase 4
 - "Approve all except <ids>" = blacklist.
 - Ambiguous ("looks good") = ask "Approve all, or a subset?" Do not assume.
 - After applying, Phase 4 reports the actual diffs that landed and any sanity-check failures.
+
+## Optional follow-ups (offer only after Phase 4)
+
+After applying, offer these — never auto-run them:
+
+- Set up Renovate or Dependabot with `minimumReleaseAge`.
+- Generate an SBOM with Syft (`syft . -o cyclonedx-json > sbom.json`).
+- Suggest the user schedule a re-audit in 90 days with their own reminder or CI schedule.

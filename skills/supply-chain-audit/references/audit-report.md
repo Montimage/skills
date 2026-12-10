@@ -7,6 +7,7 @@ Use this exact structure when reporting findings to the user. The headings, orde
 ```markdown
 # Supply Chain Audit — <repo name>
 
+**Result:** complete | partial (audit complete; see Not verified for uninspected controls) — stopped at Phase 2 for user decision
 **Date:** <YYYY-MM-DD>
 **Ecosystems detected:** npm, docker, github-actions
 **Overall posture:** Moderate (see scoring.md)
@@ -112,3 +113,13 @@ Reply with one of:
 - **IDs** use `<ecosystem>-<number>` (e.g., `npm-1`, `docker-2`, `gha-3`). The same IDs are reused in Phase 3 so the user can approve a subset by ID.
 - Severities follow the per-ecosystem references. Don't invent your own.
 - **Not verified** is required. Never fold an `unknown` control into a finding or into the posture as if it were inspected.
+
+## Interactive HTML mode (large multi-ecosystem audits or user-requested)
+
+Use concise Markdown by default when all findings fit cleanly in one review pass. When a multi-ecosystem monorepo audit produces enough findings that repeated filtering or evidence inspection is needed (or when the user asks for HTML), emit a self-contained HTML report alongside the Phase 2 summary:
+
+- **Initial view (no interaction required):** keep the `Result:` line, Executive summary posture table, top three risks, `Not verified` uncertainty summary, and Next step decision visible before any click.
+- **Filters:** filter findings by ecosystem (`npm`, `python`, `docker`, `github-actions`), severity (`Critical`, `High`, `Medium`, `Low`), and control status (`missing`, `partial`, `unknown`, `present`). Show the visible result count and provide a `Reset filters` control.
+- **Expandable evidence:** place collapsible `<details>` blocks beside each finding holding the verbatim quoted file snippet, why the control passed or failed, and a `file:line` source link (label unavailable evidence as `unavailable`).
+- **Missing vs failed:** visually distinguish uninspected controls (`unknown` / `unavailable`) from failed controls (`missing` / `partial`).
+- **Delivery checks:** before delivering HTML, exercise each filter, expand/collapse toggle, `Reset filters` button, and source link, confirming that filtering preserves each finding's association with its evidence. If browser interaction or link verification is unavailable, disclose those checks as untested.

@@ -1,13 +1,10 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
 
-<!--
-Human-facing docs for the oss-ready skill. AI agents: do not read this file when invoking the skill — read SKILL.md instead.
--->
 # OSS Ready
 
 > Transform projects into professional open-source repositories with standard components, GitHub templates, and an 8-section OSS readiness audit.
@@ -63,6 +60,9 @@ Creates or updates: `README.md`, `CONTRIBUTING.md`, `LICENSE` (MIT default), `CO
 
 | Path | Description |
 |---|---|
+| `references/checklist.md` | Full 8-section readiness checklist, verification commands, and bonus items |
+| `references/setup-files.md` | Discovery sub-agent scopes, README/CONTRIBUTING section lists, template copy loop, docs/metadata/.gitignore details, asset list |
+| `references/edge-cases.md` | Handling for private repos, repos with no source code, existing non-MIT licenses, and monorepos |
 | `assets/LICENSE-MIT` | MIT license template |
 | `assets/CODE_OF_CONDUCT.md` | Contributor Covenant template |
 | `assets/SECURITY.md` | Security policy template |

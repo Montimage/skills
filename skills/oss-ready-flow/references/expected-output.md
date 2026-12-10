@@ -31,7 +31,7 @@ target-repo/
 
 ## Final summary block emitted by the main agent
 
-Open with the overall status, then fill all four parts. Keep it concise text; link to the `.oss-ready/` reports instead of inlining them.
+Open with the overall status, then fill all four parts. Default format is concise text linking to `.oss-ready/` reports instead of inlining them. Honor an explicit user format request; if a requested format cannot be produced, disclose the limitation and deliver all four contract items in concise text.
 
 ```
 ◆ OSS Ready Flow — Final Summary

@@ -11,4 +11,4 @@
 - **Target repo is the skills repo itself:** Stop. The skill is meant to operate on a *target* project, not on the skill catalog. Ask the user to `cd` into the target repo first.
 - **`asm` missing or `oss-ready` not acquirable:** The Dependency Preflight stops the run before any target-repo edit. Show the install command from its stderr.
 - **`gh` missing or unauthenticated:** Fall back to local-only checks for the audit and branch steps. Mark the GitHub-side checks `n/a` in the relevant `.oss-ready/<step>.md`.
-- **Working tree dirty during a step:** Stash, run the step, pop. If pop conflicts, stop and ask the user.
+- **Working tree dirty during a step:** If `git status --porcelain --untracked-files=no` is non-empty, run `git stash push` (without `-u`; leave untracked files in place), run the step, then `git stash pop`. If pop conflicts, stop and ask the user.

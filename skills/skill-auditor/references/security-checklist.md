@@ -121,11 +121,11 @@ Code that establishes persistent access or scheduled tasks.
 
 | Risk Level | Criteria | Verdict |
 |------------|----------|---------|
-| **SAFE** | No findings, or only informational notes | Install |
-| **LOW RISK** | Minor patterns with clear legitimate context (e.g., `subprocess` for PDF conversion) | Install with awareness |
-| **MEDIUM RISK** | Network calls, file access, or package installs with plausible legitimate purpose | Review carefully before installing |
-| **HIGH RISK** | Obfuscation, credential access, prompt injection, or escalation without clear justification | Do NOT install without thorough manual review |
-| **CRITICAL RISK** | Data exfiltration patterns, reverse shells, encoded payloads, or active prompt injection | Do NOT install |
+| **SAFE** | No findings or only informational notes | SAFE TO INSTALL |
+| **LOW** | Minor patterns with clear legitimate context (e.g., `subprocess` for PDF conversion) | SAFE TO INSTALL (note findings) |
+| **MEDIUM** | Network calls, file access, or package installs with plausible legitimate purpose | INSTALL WITH CAUTION |
+| **HIGH** | Obfuscation, credential access, prompt injection, or escalation without clear justification | DO NOT INSTALL |
+| **CRITICAL** | Data exfiltration patterns, reverse shells, encoded payloads, or active prompt injection | DO NOT INSTALL |
 
 ## Contextual Analysis Guidelines
 

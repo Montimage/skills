@@ -1,6 +1,6 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
@@ -54,6 +54,6 @@ Creates `.pre-commit-config.yaml` and `.github/workflows/ci.yml` configured for 
 
 | Path | Description |
 |---|---|
-| [`../references/discovery-agents.md`](../references/discovery-agents.md) | Briefs for the three parallel discovery agents |
-| [`../references/precommit-configs.md`](../references/precommit-configs.md) | Tool selection and pre-commit configurations by language |
-| [`../references/github-actions.md`](../references/github-actions.md) | GitHub Actions workflow templates |
+| [`../devops-pipeline/references/discovery-agents.md`](../devops-pipeline/references/discovery-agents.md) | Briefs for the three parallel discovery agents |
+| [`../devops-pipeline/references/precommit-configs.md`](../devops-pipeline/references/precommit-configs.md) | Tool selection and pre-commit configurations by language |
+| [`../devops-pipeline/references/github-actions.md`](../devops-pipeline/references/github-actions.md) | GitHub Actions workflow templates |

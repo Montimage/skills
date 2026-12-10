@@ -2,10 +2,10 @@
 name: devops-pipeline
 description: "Configure pre-commit hooks and GitHub Actions for project quality gates. Use when setting up CI/CD automation. Don't use for application features, release management, or documentation."
 license: Apache-2.0
-effort: medium
 metadata:
-  version: 1.5.0
+  version: 1.6.1
   author: Montimage
+  effort: medium
 ---
 
 # DevOps Pipeline
@@ -32,7 +32,10 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty, stash first, sync, then pop. If `origin` is missing or conflicts occur, stop and ask the user before continuing.
+1. Check modified tracked files: `git status --porcelain --untracked-files=no`. If it prints any line, run `git stash push` (without `-u`; leave untracked files in place).
+2. Run the sync commands above.
+3. If you stashed in step 1, run `git stash pop`.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing.
 
 ## Step Completion Reports
 
@@ -61,32 +64,27 @@ Before making any changes:
 
 ### 1. Analyze Project
 
-**Use sub-agents for parallel discovery.** Launch multiple Agent tool calls concurrently to keep the main context clean:
+Dispatch three discovery sub-agents concurrently to keep the main context window clean, giving each its brief from [references/discovery-agents.md](references/discovery-agents.md):
 
-- **Agent 1 — Stack detection**: languages, frameworks, and build tools.
-- **Agent 2 — Existing tooling inventory**: linter, formatter, and CI configs present vs missing.
-- **Agent 3 — Repository conventions**: branch naming, commit style, contribution guidelines.
+- **Agent 1 — Stack**: languages, frameworks, build tools, declared runtime versions.
+- **Agent 2 — Existing tooling**: present vs missing linter, formatter, and CI configs.
+- **Agent 3 — Conventions**: branch naming, commit style, contribution guidelines.
 
-Give each agent its brief from [references/discovery-agents.md](references/discovery-agents.md) (files to scan and what to return).
-
-Collect the results from all three agents before proceeding.
+Wait for all three before Step 2.
 
 ### 2. Configure Pre-commit Hooks and GitHub Actions
 
-**Use sub-agents for parallel file creation.** The pre-commit config and GitHub Actions workflow are independent of each other. Dispatch them concurrently using the Agent tool, then collect results:
+Dispatch two independent sub-agents concurrently, then collect results:
 
 - **Agent A — Pre-commit hooks**, in order:
-  1. If `pre-commit --version` fails, install the framework (`pip install pre-commit` or `brew install pre-commit`).
-  2. Create `.pre-commit-config.yaml` for the stack detected in Step 1, using the tool table and configs in [references/precommit-configs.md](references/precommit-configs.md).
-  3. Run `pre-commit install`.
-  4. Return the config path and the list of hooks configured.
-- **Agent B — GitHub Actions workflow**: Create `.github/workflows/ci.yml` mirroring the pre-commit checks. Use [references/github-actions.md](references/github-actions.md) for workflow templates. Follow these key principles:
-  - Mirror pre-commit checks for consistency
-  - Use caching for dependencies
-  - Run on push and pull_request
-  - If the project declares more than one supported runtime version (e.g., `engines`, `requires-python`, a version list in docs), add a matrix over those versions; otherwise use one version
-
-  Return the path of the created workflow file and a summary of jobs configured.
+  1. If `pre-commit --version` fails, install it (`pip install pre-commit` or `brew install pre-commit`). If installation fails, stop and report the missing dependency.
+  2. If `.pre-commit-config.yaml` already exists, preserve existing hooks and show a diff before replacing any hook.
+  3. Create or update `.pre-commit-config.yaml` for the detected stack using [references/precommit-configs.md](references/precommit-configs.md).
+  4. Run `pre-commit install` and return the config path and hooks list.
+- **Agent B — GitHub Actions workflow**, in order:
+  1. If `.github/workflows/ci.yml` already exists, preserve existing jobs and show a diff before replacing any job.
+  2. Create or update `.github/workflows/ci.yml` from [references/github-actions.md](references/github-actions.md): mirror pre-commit checks, cache dependencies, run on `push` and `pull_request`, and add a version matrix only when the repo declares multiple supported runtime versions (`engines`, `requires-python`, or docs).
+  3. Return the workflow path and job summary.
 
 ### 3. Verify Pipeline
 
@@ -101,7 +99,7 @@ git diff --check
 git diff -- .pre-commit-config.yaml .github/workflows/ci.yml
 ```
 
-Expected output: the local checks exit 0, `git diff --check` reports no whitespace errors, and the workflow contains matching quality jobs for the detected stack. If a check fails, report the command, error, and affected files; correct the configuration and rerun verification. Only after confirmation may the user run:
+Expected output: both checks exit 0, `git diff --check` prints no whitespace errors, and the workflow mirrors the detected stack's checks. If a check fails, report the command, error, and affected files, fix the config, and rerun (cap at 2 retries; if still failing, mark Step 3 `FAIL` and stop). Only after confirmation may the user run:
 
 ```bash
 git add .pre-commit-config.yaml .github/workflows/ci.yml
@@ -113,7 +111,7 @@ After a confirmed push, run `gh run list --limit 1` (or open the repository's Ac
 
 ### 4. Report the Result
 
-Reply in concise text: a short list of checks, not a long report. If the user asks for another format, use it. State these four items:
+Reply in concise text: a short list of checks, not a long report. Honor an explicit user format request; if unavailable, disclose the limitation and use concise text. State these four items:
 
 - **Result** — `complete`, `partial`, or `blocked` first, then the files created or changed.
 - **Evidence** — each command run in Step 3 with its exit code or observed output.

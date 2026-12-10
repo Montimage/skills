@@ -5,6 +5,9 @@ A worked example of a complete Branch Overview block:
 ```
 ◆ Branch Overview: feature/old-payment-flow
 ··································································
+  Status:             partial (CI status inferred; large diff summarized)
+  Recommendation:     archive
+  Reasoning:          substantial work worth preserving but stale and conflict-heavy; not viable as a PR without a major rebase.
   Refs:               local=yes remote=yes in-sync=yes
   Tip:                a1b2c3d 2025-09-14 by alice
   Diverged at:        7f8e9d0 2025-07-02
@@ -31,8 +34,6 @@ Notable findings:
 - Last 3 commits are WIP, webhook handler returns a TODO
 - No CI run on tip
 
-Recommendation: archive
-Reasoning: substantial work worth preserving but stale and conflict-heavy; not viable as a PR without a major rebase.
 Uncertainty: intent and conflict risk are inferred; CI status taken from the absence of checks on the tip, not a CI query.
 ```
 

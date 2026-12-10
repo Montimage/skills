@@ -61,10 +61,16 @@ Thank you for your interest in contributing! This guide will help you get starte
    ```yaml
    ---
    name: your-skill-name
-   version: 1.0.0
-   description: Clear description of what the skill does and when to use it.
+   description: "Clear description of what the skill does and when to use it. Don't use for <adjacent domains>."
+   license: Apache-2.0
+   metadata:
+     version: 1.0.0
+     author: Your Name
+     effort: high
    ---
    ```
+
+   Put the skill's README and `evals/evals.json` in a sibling `skills/your-skill-name-docs/` folder, never inside the skill folder.
 
 3. Follow the [skill-creator](skills/skill-creator/) guide for best practices on skill design.
 

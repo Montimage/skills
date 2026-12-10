@@ -1,6 +1,6 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
@@ -53,9 +53,9 @@ Generates four files: `env_info.json` (system analysis), `installation_plan.yaml
 
 | Path | Description |
 |---|---|
-| [`../scripts/env_explorer.py`](../scripts/env_explorer.py) | System environment detection script |
-| [`../scripts/plan_generator.py`](../scripts/plan_generator.py) | Installation plan generator |
-| [`../scripts/executor.py`](../scripts/executor.py) | Plan executor with verification |
-| [`../scripts/doc_generator.py`](../scripts/doc_generator.py) | Usage documentation generator |
-| [`../references/platform-notes.md`](../references/platform-notes.md) | Windows, Linux, and macOS planning rules |
-| [`../references/reporting.md`](../references/reporting.md) | Step reports, final response contract, and review criteria |
+| [`../install-script-generator/scripts/env_explorer.py`](../install-script-generator/scripts/env_explorer.py) | System environment detection script |
+| [`../install-script-generator/scripts/plan_generator.py`](../install-script-generator/scripts/plan_generator.py) | Installation plan generator |
+| [`../install-script-generator/scripts/executor.py`](../install-script-generator/scripts/executor.py) | Plan executor with verification |
+| [`../install-script-generator/scripts/doc_generator.py`](../install-script-generator/scripts/doc_generator.py) | Usage documentation generator |
+| [`../install-script-generator/references/platform-notes.md`](../install-script-generator/references/platform-notes.md) | Windows, Linux, and macOS planning rules |
+| [`../install-script-generator/references/reporting.md`](../install-script-generator/references/reporting.md) | Step reports, final response contract, and review criteria |

@@ -1,6 +1,6 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
@@ -9,7 +9,7 @@
 
 > Inspect one git branch against `main`, explain what it implements, and get a delete / archive / PR / keep action plan with exact commands.
 
-> **Note for AI agents:** This README is for humans. If you're an AI agent looking for instructions, read `SKILL.md` in the parent directory instead.
+> **Note for AI agents:** This README is for humans. If you're an AI agent looking for instructions, read `../branch-inspector/SKILL.md` instead.
 
 **Author:** Montimage
 

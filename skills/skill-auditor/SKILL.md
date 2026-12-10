@@ -2,19 +2,23 @@
 name: skill-auditor
 description: "Audit a skill directory for security risks and provide an install verdict. Use when reviewing third-party skills before installation. Don't use for application code review, runtime vulnerability scans, or generic dependency audits."
 license: Apache-2.0
-effort: max
 metadata:
-  version: 1.6.0
+  version: 1.7.1
   author: Montimage
+  effort: max
 ---
 
 # Skill Auditor
 
 Analyze agent skill directories for security risks and provide an install/reject verdict.
 
+## Prerequisites
+
+Requires `python3` (for `scan_skill.py`) and `git` (for remote clones).
+
 ## Repo Sync Before Edits (mandatory)
 
-Before generating any output files, sync with the remote to avoid conflicts:
+When running inside a git repository, sync with the remote before writing `SKILL_AUDIT.md`:
 
 ```bash
 branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -22,27 +26,27 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty, stash first, sync, then pop. If `origin` is missing or conflicts occur, stop and ask the user before continuing.
+1. Check modified tracked files: `git status --porcelain --untracked-files=no`. If it prints any line, run `git stash push` (without `-u`; leave untracked files in place).
+2. Run the sync commands above.
+3. If you stashed in step 1, run `git stash pop`.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing.
 
 ## Workflow
 
-Auditing a skill follows these phases:
-
-0. **Resolve input** - Parse the user's input to locate the skill
-1. **Research** - Scan and understand what the skill does
-2. **Report** - Produce a detailed findings report
-3. **Verdict** - Deliver a clear install/reject recommendation
-4. **Offer installation** - Only for SAFE TO INSTALL or INSTALL WITH CAUTION verdicts
-
-After each phase, print the Step Completion Report defined in `references/step-reports.md`.
+Run Phases 0–4 in order: **Resolve input → Research → Report → Verdict → Offer installation** (Phase 4 runs only for SAFE TO INSTALL or INSTALL WITH CAUTION). After each phase, print the Step Completion Report in `references/step-reports.md`.
 
 ## Phase 0: Resolve Input
 
-Accept a local path, a strict GitHub URL, or an `npx skills add` command with an optional `--skill X`. Resolve `skills/X/`, then `X/`, in a clone; without `--skill`, audit the clone root. Check that the final directory contains `SKILL.md`. If it does not, stop and report the resolved path and the missing file.
+See `references/input-resolution.md` for accepted formats, URL rules, and isolation steps:
 
-Validate remote URLs before cloning: require exactly `https://github.com/<owner>/<repo>` with safe segment characters, and reject query strings, fragments, credentials, and `..` traversal. Clone into a unique `/tmp/skill-audit-*` directory without entering it, read through absolute paths, and use only the validated cleanup command.
+1. Identify the input: local path, GitHub URL, or `npx skills add <url> [--skill X]`.
+2. If remote, validate `https://github.com/<owner>/<repo>` (safe characters only; reject query, fragment, credentials, or `..`).
+3. If remote, create `/tmp/skill-audit-*` via `mktemp -d`.
+4. If remote, clone into it with `--depth 1 --single-branch`. Read the clone only via absolute paths (never `cd` into it).
+5. Resolve `skills/X/`, then `X/`, when `--skill X` is given; otherwise audit the root.
+6. Verify `SKILL.md` exists; if missing, clean up any temp clone and stop with the resolved path.
 
-See `references/input-resolution.md` for accepted formats, URL rules, isolation steps, and the resolution table.
+Clean up any `/tmp/skill-audit-*` clone after Phase 2 writes `SKILL_AUDIT.md` (or on any Phase 0–2 error) using only `references/command-allowlist.md`, verifying the `/tmp/skill-audit-` prefix first.
 
 ## Phase 1: Research
 
@@ -74,7 +78,7 @@ For each scanner finding, answer the four contextual questions in `references/re
 
 ### Report template
 
-Write `SKILL_AUDIT.md` in the current working directory using `references/audit-report-template.md` (inventory, nine-category risk summary, path-and-line findings, redacted evidence, risk level, verdict, mitigations). Use Markdown unless the user asks for another format; keep the chat reply concise text.
+Write `SKILL_AUDIT.md` in the current working directory using `references/audit-report-template.md` (inventory, nine-category risk summary, path-and-line findings, redacted evidence, risk level, verdict, mitigations). Default to Markdown for the file and concise text for chat; honor an explicit user format request, or disclose the limitation and fall back to Markdown/concise text while preserving all four verdict items.
 
 ## Phase 3: Verdict
 
@@ -143,10 +147,7 @@ When a human reviewer is present, ask whether they could find the verdict, separ
 
 ## Important Notes
 
-- Read ALL files; never skip one by extension. List binary files (.png, .pptx) in the inventory as unscanned.
-- A scanner match is not automatically a vulnerability; the contextual analysis decides. Markdown-only skills are generally lower risk.
-- When this skill audits itself, its clone, untrusted-read, and cleanup patterns are expected; see `references/self-audit-notes.md` for the mitigations.
-
-### Permitted commands
-
-During an audit, execute only the scanner, validated temporary-directory creation/clone/cleanup, and user-confirmed `npx skills add` commands listed in `references/command-allowlist.md`. Do not run any other command, target script, dependency install, or test suite.
+- Read every text file; never skip by extension. List binary files (`.png`, `.pptx`) in the inventory as unscanned.
+- A scanner match is not automatically a vulnerability; contextual analysis decides.
+- On self-audit, expected clone/read/cleanup mitigations are documented in `references/self-audit-notes.md`.
+- **Permitted commands**: execute only commands in `references/command-allowlist.md` — never run target code, installs, or tests.

@@ -2,15 +2,15 @@
 name: supply-chain-audit
 description: "Audit npm, Python, Docker, and GitHub Actions supply-chain controls. Use when hardening dependency workflows. Don't use for runtime vulnerabilities, secret scanning, or generic dependency updates."
 license: Apache-2.0
-effort: high
 metadata:
-  version: 1.2.0
+  version: 1.4.1
   author: Montimage
+  effort: high
 ---
 
 # Supply Chain Audit
 
-Audits a project for the controls that block supply chain attacks — compromised packages, poisoned transitive dependencies, malicious post-install scripts, untrusted base images, hijacked GitHub Actions. Then proposes a layered remediation plan and applies it after explicit user approval.
+Audits a project for the controls that block supply chain attacks — compromised packages, poisoned transitive dependencies, malicious post-install scripts, untrusted base images, hijacked GitHub Actions — then plans layered fixes and applies them only after explicit user approval.
 
 The skill follows a strict four-phase workflow: **detect → audit → plan → apply**. Phase boundaries are gates the user crosses, not steps the agent powers through. Do not jump ahead.
 
@@ -22,14 +22,12 @@ The skill follows a strict four-phase workflow: **detect → audit → plan → 
 
 Do **not** use this skill for:
 
-- Runtime application vulnerabilities (use a SAST/DAST tool or a code review).
-- Secret scanning in commits (different attack vector).
+- Runtime application vulnerabilities (use SAST/DAST or code review), secret scanning, cloud infra hardening.
 - Generic dependency updates without a security goal (use Renovate/Dependabot directly).
-- Cloud infra hardening (IAM, network policies) — out of scope.
 
 ## Repo Sync Before Edits (mandatory)
 
-The apply phase mutates files in the repo (`.npmrc`, `pyproject.toml`, `Dockerfile`, workflow YAMLs). Before any edit, sync with the remote so changes don't land on a stale base:
+Phases 1–3 are read-only. Before Phase 4 modifies any repo files (`.npmrc`, `pyproject.toml`, `Dockerfile`, workflow YAMLs), sync with the remote so changes do not land on a stale base:
 
 ```bash
 branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -37,48 +35,31 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty: `git stash` → sync → `git stash pop`. If `origin` is missing or a rebase conflict appears, stop and ask the user before continuing. Do not skip this — applying changes on a stale tree leaves the user with a confusing rebase to untangle.
+1. Check modified tracked files: `git status --porcelain --untracked-files=no`. If it prints any line, run `git stash push` (without `-u`; leave untracked files in place, as other sessions may own them).
+2. Run the sync commands above.
+3. If you stashed in step 1, run `git stash pop`.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing. Do not skip this — applying changes on a stale tree leaves a confusing rebase to untangle.
 
 ## Inputs
 
-The skill runs against the current working directory by default. If the user names a subdirectory ("audit `services/api`"), `cd` into it before detection. The skill never crosses repository boundaries on its own.
-
-If the repo is a monorepo with multiple ecosystems (a `package.json` and a `pyproject.toml` and a `Dockerfile`), audit each in turn — do not silently pick one.
+The current working directory by default. If the user names a subdirectory ("audit `services/api`"), `cd` into it before detection. Never cross repository boundaries on your own.
 
 ## Prerequisites
 
 Verify before running. Stop and tell the user if any check fails.
 
 - Current directory is inside a git repository (`git rev-parse --git-dir` succeeds). The skill needs git so it can show the user the exact diff before applying.
-- At least one supported ecosystem manifest exists (see Phase 1). If none, tell the user and exit cleanly — there is nothing to harden.
+- At least one supported ecosystem manifest exists (Phase 1, exit `2` otherwise).
 
 ## Phase 1 — Detect ecosystems
 
-Identify which ecosystems are in play. Run `scripts/detect_ecosystems.sh [path]`, then act on its exit code:
+Run `scripts/detect_ecosystems.sh [path]`, then act on its exit code:
 
 - `0` — it prints one line per detected ecosystem. Confirm each line by reading the manifest files yourself.
-- `2` — no supported ecosystem. Print the no-ecosystem message below and stop.
+- `2` — no supported ecosystem. Print "No supported ecosystems detected — nothing to audit." and stop.
 - `3` — the path is missing or not a git repository. Relay the stderr message and stop.
 
-Supported ecosystems:
-
-| Ecosystem        | Trigger files                                                    |
-|------------------|------------------------------------------------------------------|
-| npm/Node         | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` |
-| Python           | `pyproject.toml`, `requirements*.txt`, `Pipfile`, `uv.lock`, `poetry.lock` |
-| Docker           | `Dockerfile`, `Dockerfile.*`, `docker-compose*.y*ml`             |
-| GitHub Actions   | `.github/workflows/*.y*ml`                                       |
-
-If the repo has multiple, the audit covers each one and the report has one section per ecosystem. If none of these exist, exit with a one-line message ("No supported ecosystems detected — nothing to audit.") and stop.
-
-For each ecosystem detected, read its reference file before auditing:
-
-- `references/npm.md` — npm, pnpm, yarn checks and remediation.
-- `references/python.md` — pip, uv, Poetry, Pipenv checks and remediation.
-- `references/docker.md` — Dockerfile and image controls.
-- `references/github-actions.md` — workflow pinning, permissions, OIDC.
-
-Do **not** load reference files for ecosystems that aren't present. Token discipline matters here — a pure-npm project should never read `docker.md`.
+Supported ecosystems and their trigger files are listed in the Reference index. Before auditing, read the reference file of each detected ecosystem only. Token discipline matters here — a pure-npm project should never read `docker.md`.
 
 Print the Phase 1 completion report:
 
@@ -96,19 +77,9 @@ Print the Phase 1 completion report:
 
 ## Phase 2 — Audit and report
 
-For each detected ecosystem, walk the **checklist** in its reference file. Each check resolves to one of:
+For each detected ecosystem, walk the **checklist** in its reference file. Resolve each check to `present` (in place and correctly configured), `partial` (exists but weak, e.g. lockfile committed but no `npm ci` in CI), `missing`, `n/a` (does not apply), or `unknown` (you could not inspect it).
 
-- `present` — the control is in place and correctly configured.
-- `partial` — the control exists but is weak (e.g., lockfile committed but no `npm ci` in CI).
-- `missing` — the control is absent.
-- `n/a` — does not apply (e.g., no CI yet).
-- `unknown` — you could not inspect it (e.g., CI config in a private system).
-
-Emit the audit report using the template in `references/audit-report.md`. The report must:
-
-1. Begin with an **Executive summary** — one line per ecosystem with a posture rating (Strong / Moderate / Weak / Critical) computed per `references/scoring.md`.
-2. List **Findings** grouped by ecosystem, sorted by severity (Critical → High → Medium → Low).
-3. End with a **Recommended changes** preview — a numbered list of fixes the skill *can* apply, each with a one-line impact statement.
+Emit the audit report using the template in `references/audit-report.md`: Executive summary with posture per `references/scoring.md`, Findings by ecosystem sorted by severity, Recommended changes, Not verified. Use concise Markdown by default. Use interactive HTML (`references/audit-report.md` → _Interactive HTML mode_) only for large multi-ecosystem audits that need repeated filtering, or when the user asks. If a requested format or browser check is unavailable, disclose it and mark unexercised controls as untested.
 
 **Do not propose fixes for things you didn't actually inspect.** If you cannot tell whether a control is in place, mark it `unknown`, list it under the report's **Not verified** section, and ask the user.
 
@@ -132,22 +103,9 @@ Print the Phase 2 completion report:
 
 Only enter Phase 3 if the user explicitly agrees. A reply like "looks good" or "interesting" is **not** approval to plan — ask "Shall I draft a change plan?" if intent is ambiguous.
 
-Use the template in `references/change-plan.md`. For every proposed change, the plan must state:
+Before drafting the plan, read `references/change-plan.md` → _Rules when filling in the template_ (required fields, ordering, scope), then fill its template. Every change needs a diff, an honest impact statement, and a reversal path; scope stays inside the audit's findings.
 
-- **File**: the exact path that will be created or modified.
-- **Change**: the diff snippet (added / removed lines), not a prose summary.
-- **Why**: one line linking back to a finding in the audit.
-- **Impact**: what could break — developer ergonomics, CI duration, install behavior. Be honest about cost. Examples:
-  - `ignore-scripts=true` breaks packages that legitimately need postinstall (e.g., native modules). Call this out.
-  - A 7-day `min-release-age` delays security patches; tell the user how to fast-track an override.
-  - Pinning Actions to SHA breaks `dependabot` auto-bumps unless paired with a SHA-aware updater.
-- **Reversibility**: how to undo if the user regrets it (`git revert` is fine, but mention it).
-
-Group changes by ecosystem, ordered by severity (apply Critical first). If two changes touch the same file, show them as one combined diff so the user can reason about the final state.
-
-**Never include in the plan**: changes the audit didn't justify, "while I'm here" cleanups, refactors of unrelated code, dependency upgrades that aren't security-driven. Scope stays inside the audit's findings.
-
-After emitting the plan, **stop and wait** for explicit approval. Ask: "Approve the plan, approve a subset (list IDs), or reject?" Accept partial approval — the user may want to skip the cooldown setting but accept everything else.
+After emitting the plan, **stop and wait** for explicit approval. Ask: "Approve the plan, approve a subset (list IDs), or reject?" Accept partial approval.
 
 Print the Phase 3 completion report:
 
@@ -176,31 +134,30 @@ For each approved change:
 
 After all approved edits:
 
-- Run the project's existing install/lint/test commands (`npm ci`, `uv sync`, `docker build --check`) when you expect each to finish within one minute. Ask before running any longer command. If a check fails, report the failure and do not auto-revert — let the user decide.
-- Do **not** commit. Do **not** push. The user commits the diff themselves so they review it in their own tooling.
-- Print the Phase 4 completion report:
+1. If a project install, lint, or test command (`npm ci`, `uv sync`, `docker build --check`) is expected to finish within one minute, run it and record its exit code.
+2. If a command is expected to take longer than one minute, ask before running it; if skipped, list it under `Not verified:`.
+3. If a sanity check fails, report the command and failure output and stop without auto-reverting so the user can decide.
+4. Do **not** commit or push — leave committing to the user after they review `git diff`.
+5. Print the Phase 4 completion report (opening with `Result:`):
 
 ```
 ◆ Apply (phase 4 of 4 — local changes only)
 ··································································
+  Result:                complete | partial | blocked — <N>/<M> approved changes applied
   Changes approved:      √ N items
   Changes applied:       √ N items
   Files modified:        √ <list>
-  Sanity checks:         √ pass | × failed (note)
-  Commit:                — left to user (intentional)
+  Evidence:              √ git diff shown; sanity checks <cmd: exit 0 | × failed (note)>
   Not verified:          — <skipped checks, unknown controls> | none
-  Decision:              — review `git diff`, then commit or revert
+  Decision:              — No further approval needed. Remaining user action: review `git diff`, then commit or revert.
   Criteria:              √ 4/4 met
-  ____________________________
-  Result:                PASS
 ```
 
 ## Output and writing rules
 
 - **Never invent findings.** If a check requires a command you cannot run, say so and mark it unknown; do not fabricate evidence.
-- **Quote file contents verbatim** when reporting on them. Do not paraphrase `.npmrc` or workflow YAML.
-- **Severity discipline.** Reserve Critical for controls that actively prevent documented attacks; use High for blast-radius reduction and Medium/Low for hygiene.
-- **Show the diff, not just the intent.** Every proposed change needs evidence, impact, and reversibility.
+- **Quote file contents verbatim**; never paraphrase `.npmrc` or workflow YAML.
+- **Severity discipline.** Use the severities in the ecosystem references and `references/scoring.md`; don't invent your own.
 
 ## Example
 
@@ -230,11 +187,7 @@ A complete run prints phase completion blocks and produces an evidence-backed au
 
 ## Optional follow-ups (offer only after Phase 4)
 
-After applying, offer — don't auto-run:
-
-- Set up Renovate or Dependabot with `minimumReleaseAge`.
-- Generate an SBOM with Syft (`syft . -o cyclonedx-json > sbom.json`).
-- Suggest the user schedule a re-audit in 90 days with their own reminder or CI schedule.
+After applying, offer — don't auto-run — the follow-ups listed in `references/change-plan.md` → _Optional follow-ups_.
 
 ## Self-Improve
 
@@ -254,10 +207,10 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 ## Reference index
 
-- `references/npm.md` — npm/pnpm/yarn audit & remediation.
-- `references/python.md` — pip/uv/Poetry/Pipenv audit & remediation.
-- `references/docker.md` — Dockerfile and image checks.
-- `references/github-actions.md` — workflow hardening.
+- `references/npm.md` — npm/pnpm/yarn (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`).
+- `references/python.md` — pip/uv/Poetry/Pipenv (`pyproject.toml`, `requirements*.txt`, `Pipfile`, `uv.lock`, `poetry.lock`).
+- `references/docker.md` — `Dockerfile`, `Dockerfile.*`, `docker-compose*.y*ml`.
+- `references/github-actions.md` — `.github/workflows/*.y*ml`.
 - `references/audit-report.md` — Phase 2 report template.
 - `references/change-plan.md` — Phase 3 plan template.
 - `references/scoring.md` — posture rating rubric.

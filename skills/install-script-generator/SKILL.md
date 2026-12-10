@@ -2,10 +2,10 @@
 name: install-script-generator
 description: "Generate cross-platform install scripts with environment detection, verification, rollback, and docs. Use when automating installs across Windows, Linux, or macOS. Don't use for feature code, CI setup, or docs-only requests."
 license: Apache-2.0
-effort: high
 metadata:
-  version: 1.4.1
+  version: 1.5.1
   author: Montimage
+  effort: high
 ---
 
 # Install Script Generator
@@ -22,7 +22,10 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty, stash first, sync, then pop. If `origin` is missing or conflicts occur, stop and ask the user before continuing.
+1. Check modified tracked files: `git status --porcelain --untracked-files=no`. If it prints any line, run `git stash push` (without `-u`; leave untracked files in place).
+2. Run the sync commands above.
+3. If you stashed in step 1, run `git stash pop`.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing.
 
 ## Workflow
 
@@ -95,37 +98,31 @@ steps:
    python3 {SKILL_DIR}/scripts/executor.py --plan installation_plan.yaml --dry-run
    ```
 
-2. Check that every step printed a command. If a step shows an empty command or a placeholder, return to Phase 2.
-3. Run the plan:
+2. Check that every step printed a real command. If any step shows an empty command or `# TODO` placeholder, return to Phase 2.
+3. Show the dry-run commands to the user and ask for explicit confirmation before executing system or package-manager commands.
+4. After explicit confirmation, execute the plan:
 
    ```bash
    python3 {SKILL_DIR}/scripts/executor.py --plan installation_plan.yaml
    ```
 
-The executor runs steps in order and runs each step's `verify` command after it. If a critical step or its verification fails, the executor runs the `rollback` commands of completed steps in reverse order, prints the failing step to stderr, and exits 1. A non-critical failure is logged and the run continues. The executor writes `install_report.md` either way. Phase 3 is done when the executor exits 0; a non-zero exit sets the result to BLOCKED.
+5. Check the executor exit code. Exit `0` completes Phase 3 (all critical steps and their `verify` commands passed). On non-zero exit, the executor runs `rollback` commands of completed steps in reverse order, writes `install_report.md`, prints the failing step to stderr, and sets the run result to `BLOCKED`. A non-critical failure is logged and sets the run result to `PARTIAL`.
+6. Emit the Phase 3 Step Completion Report from `references/reporting.md`.
 
 ### Phase 4: Documentation Generation
 
-After successful installation, generate usage documentation:
+1. Run the baseline documentation generator:
 
-```bash
-python3 {SKILL_DIR}/scripts/doc_generator.py --target "<software_name>" --plan installation_plan.yaml
-```
+   ```bash
+   python3 {SKILL_DIR}/scripts/doc_generator.py --target "<software_name>" --plan installation_plan.yaml
+   ```
 
-**Use sub-agents for parallel documentation.** The documentation sections are independent of each other. Dispatch them concurrently using the Agent tool, then collect results:
-
-- **Agent A — Installation report**: Generate `install_report.md` with the execution log, step-by-step status, and any warnings or errors encountered during installation.
-- **Agent B — Usage guide**: Generate `USAGE_GUIDE.md` with a quick start guide, common commands/usage examples, and troubleshooting tips based on the installed software.
-- **Agent C — Uninstall & maintenance**: Generate the uninstallation instructions and maintenance notes (upgrade paths, configuration locations, log file paths).
-
-Each agent should return the path(s) of files it created or updated.
-
-Output includes:
-- Installation summary (what was installed, where)
-- Quick start guide
-- Common commands/usage examples
-- Troubleshooting tips
-- Uninstallation instructions
+2. Dispatch sub-agents concurrently to prepare target-specific additions without conflicting writes:
+   - **Agent A — Report review**: Inspect the `install_report.md` written by `executor.py` in Phase 3; add any missing environment context or error-resolution notes and return the updated path.
+   - **Agent B — Usage & troubleshooting**: Draft target-specific quick-start examples and troubleshooting steps for `USAGE_GUIDE.md` and return the draft text.
+   - **Agent C — Uninstall & maintenance**: Draft platform-accurate uninstall commands, upgrade steps, and config/log paths and return the draft text.
+3. Merge Agent B and Agent C sections into `USAGE_GUIDE.md` so it covers: installation summary, quick start, common commands, troubleshooting, and uninstallation.
+4. Emit the Phase 4 Step Completion Report from `references/reporting.md`.
 
 ### Phase 5: Final Response
 
