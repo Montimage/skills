@@ -4,7 +4,7 @@ Correctness (the acceptance criteria in SKILL.md) is not enough. A run also pass
 
 | Criterion | Observable check |
 |---|---|
-| Main result is findable | The `Recommendation:` and `Reasoning:` lines and the step completion `Result:` line state the outcome without reading the full diff or logs. |
+| Main result is findable | The opening `Status:`, `Recommendation:`, and `Reasoning:` lines and the step completion `Result:` line state the outcome without reading the full diff or logs. |
 | Facts and assumptions are separated | Fields taken from git or `gh` output are stated as facts. Inferences (intent, conflict risk, recommendation) and skipped checks appear on the `Uncertainty:` line. |
 | Claims are traceable | "What this branch implements" and each notable finding name a file, module, commit, or command result that supports it. A merge-status claim cites the `git cherry` count. |
 | Next decision is clear | The overview ends with the four-option decision prompt. The action plan ends with an `Approval needed:` line naming the commands the user must run or approve, or `No approval needed` for keep. |

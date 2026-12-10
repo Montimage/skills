@@ -2,10 +2,10 @@
 name: branch-inspector
 description: "Inspect a git branch against main, summarize its commits, diff, merge status, and staleness, then emit a cleanup action plan. Use when reviewing or cleaning up one branch. Don't use for repo audits, multi-branch sweeps, or PR code review."
 license: Apache-2.0
-effort: high
 metadata:
-  version: 1.2.0
+  version: 1.3.1
   author: Montimage
+  effort: high
 ---
 
 # Branch Inspector
@@ -39,35 +39,39 @@ Verify before running. Stop and tell the user if any check fails.
 
 Inspection is read-only on the working tree but needs fresh refs to be accurate. Before inspecting:
 
-```bash
-git fetch origin --prune
-```
+1. Check that `origin` exists (`git remote get-url origin`). If `origin` is missing, stop and ask the user whether to inspect local refs only or abort.
+2. Run `git fetch origin --prune`.
+3. If `git fetch` fails (for example, offline or auth failure), stop and ask the user whether to proceed with stale cached refs (recorded under `Uncertainty:`) or abort.
 
-`--prune` removes stale remote-tracking refs so the skill doesn't report a branch as "exists on remote" when it was deleted upstream. Do not check out the branch and do not modify the working tree during inspection.
+`--prune` removes stale remote-tracking refs so the skill does not report a deleted upstream branch as present. Do not check out the branch and do not modify the working tree during inspection.
 
 ## Workflow
 
 ### 1. Resolve the branch
 
-Given the branch name, determine:
-
-- Does it exist locally? (`git rev-parse --verify <branch>`)
-- Does it exist on remote? (`git rev-parse --verify origin/<branch>`)
-- Are local and remote in sync, or has one diverged from the other?
-
-Pick the inspection target: prefer the local ref if both exist and are in sync, otherwise inspect each side separately and call out the divergence.
+1. Check whether the branch exists locally (`git rev-parse --verify <branch>`).
+2. Check whether it exists on remote (`git rev-parse --verify origin/<branch>`).
+3. If neither exists, stop and report the missing branch name.
+4. If both exist, check whether local and remote point to the same commit.
+5. If local and remote are in sync, inspect the local ref. If they diverged, inspect both refs separately and report the divergence.
 
 ### 2. Build the overview
 
-Collect signals across five groups: **identity & activity, merge status, diff scope, implementation depth, staleness**. Run independent git commands in parallel where possible. See `references/overview-fields.md` for the exact field list, the git commands per field, and how to use `git cherry` for squash-merge detection. The implementation-depth group matters most for the decision: read the diff to explain what the branch does, not just its stats. If the diff exceeds the large-diff threshold defined there, spawn an Explore subagent instead of skimming.
+1. Read `references/overview-fields.md` for the exact field list, git commands, and `git cherry` squash-merge check.
+2. Run independent git commands in parallel to collect all five groups: **identity & activity, merge status, diff scope, implementation depth, staleness**.
+3. If the diff exceeds the large-diff threshold in `references/overview-fields.md`, spawn an Explore subagent to summarize it instead of skimming, and note that delegation under `Uncertainty:`.
+4. Otherwise, read `git diff main...<branch>` directly to explain what the branch implements, not just its stats.
 
 ### 3. Present the overview
 
-Output a structured report. Use this template:
+Output a concise text report using the template below. If the user requests another format, honor it while keeping Result, Evidence, Uncertainty, and Decision; if a requested format cannot be produced, disclose the limitation and fall back to this text template.
 
 ```
 ◆ Branch Overview: <branch>
 ··································································
+  Status:             <complete | partial | blocked>
+  Recommendation:     <delete | archive | open PR | keep>
+  Reasoning:          <one sentence>
   Refs:               local=<yes/no> remote=<yes/no> in-sync=<yes/no>
   Tip:                <sha-short> <date> by <author>
   Diverged at:        <sha-short> <date>
@@ -78,7 +82,7 @@ Output a structured report. Use this template:
   Top areas:          <dir1>, <dir2>, <dir3>
   Merge status:       <merged | squash-merged | unmerged>
                       cherry-equivalent: <K>/<N> commits already on main
-  Linked PR:          <url or "none">
+  Linked PR:          <url or "none" or "n/a — gh not available">
   Conflict risk:      <low | medium | high — files overlap recent main activity>
   Staleness:          <fresh | stale (>30d) | abandoned (>90d)>
   Intent:             <feature | refactor | bugfix | experiment | WIP | unclear>
@@ -91,12 +95,10 @@ Notable findings:
 - <signal 2, e.g., "Last 3 commits are 'WIP', no rebase since main moved 47 commits">
 - <signal 3>
 
-Recommendation: <delete | archive | open PR | keep>
-Reasoning: <one sentence>
 Uncertainty: <skipped checks (e.g., gh n/a), diff parts not read, inferred fields; or "none">
 ```
 
-The recommendation is a suggestion, not a decision. Always defer to the user.
+Mark `Status:` as `partial` when `gh` was unavailable, fetch was skipped with user approval, or the diff was summarized by a subagent. The recommendation is a suggestion, not a decision — always defer to the user. Emit the `Branch Overview` Step Completion Report below right after the overview.
 
 ### 4. Ask the user to decide
 
@@ -115,7 +117,7 @@ If the user picks **Archive**, follow up with: "Tag-and-delete (`archive/<branch
 
 Once the user has decided, output a numbered action plan with the exact commands. Do **not** execute them automatically — this is a cleanup workflow and the user should run the commands themselves or explicitly approve.
 
-See `references/action-plans.md` for the four plan templates (delete, archive tag-and-delete, archive rename, open PR, keep). Pick the template matching the user's decision, substitute `<branch>`, and present the numbered steps to the user. For the PR template, fill in the title and body from the implementation summary built in step 2. End the plan with one line: `Approval needed: <commands the user must run or approve>`, or `No approval needed` for keep.
+See `references/action-plans.md` for the five plan templates (delete, archive tag-and-delete, archive rename, open PR, keep). Pick the template matching the user's decision, substitute `<branch>`, and present the numbered steps to the user. For the PR template, fill in the title and body from the implementation summary built in step 2. End the plan with one line: `Approval needed: <commands the user must run or approve>`, or `No approval needed` for keep. Then emit the `Action Plan` Step Completion Report below.
 
 ### 6. Stop
 
@@ -167,9 +169,9 @@ Emit a report after the overview phase and after the plan phase.
 
 A complete run produces three artifacts in the chat, in order:
 
-1. **Branch Overview block** matching the template in step 3 (refs, tip, activity, diff, merge status, linked PR, conflict risk, staleness, intent, "What this branch implements" prose, notable findings, recommendation).
+1. **Branch Overview block** matching the template in step 3 (opening with status, recommendation, and reasoning, followed by refs, tip, activity, diff, merge status, linked PR, conflict risk, staleness, intent, "What this branch implements" prose, notable findings, and uncertainty).
 2. **Decision prompt** listing all four options (delete / archive / open PR / keep). For archive, a follow-up prompt asking tag-and-delete vs rename.
-3. **Action plan** — the numbered template from `references/action-plans.md` matching the user's choice, with `<branch>` substituted and (for PR) suggested title/body filled in.
+3. **Action plan** — the numbered template from `references/action-plans.md` matching the user's choice, with `<branch>` substituted, PR title/body filled in when applicable, and the closing `Approval needed:` or `No approval needed` line.
 
 See `references/example-output.md` for a worked example showing the overview block, decision prompt, and follow-up plan for an archived branch.
 

@@ -2,10 +2,10 @@
 name: docs-generator
 description: "Generate project documentation structure and practical guides. Use when organizing READMEs or adding API docs. Don't use for code changes, CI setup, or branch management."
 license: Apache-2.0
-effort: medium
 metadata:
-  version: 1.5.0
+  version: 1.6.1
   author: Montimage
+  effort: medium
 ---
 
 # Documentation Generator
@@ -32,20 +32,20 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-1. If `git status --porcelain` prints any line, run `git stash` before the sync.
+1. If `git status --porcelain --untracked-files=no` prints any line, run `git stash push` (without `-u`; leave untracked files in place).
 2. Run the sync commands above.
 3. If you stashed in item 1, run `git stash pop` after the sync.
-4. If `origin` is missing, or the pull or the stash pop reports a conflict, stop and ask the user before continuing.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing.
 
 ## Workflow
 
-After each step, print a Step Completion Report:
+After each step, print a Step Completion Report (`√` pass, `×` fail, `—` context):
 
 ```
 ◆ Step N — [step name]
-  Result:   complete | partial | blocked
-  Checks:   [check run] → [observed result]
+  Checks:   √ | × [check run] — [observed result]
   Changed:  [paths, or "none"]
+  Result:   complete | partial | blocked
 ```
 
 ### 0. Create Feature Branch
@@ -66,39 +66,39 @@ Collect the results from all three agents before proceeding.
 
 ### 2. Restructure Documentation
 
-Read `references/doc-targets.md` for the required content of each target, the page-selection rule, and the writing guidelines.
+Read `references/doc-targets.md` for each target's required content, page-selection rule, and writing guidelines. If any step will move, replace, or delete an existing doc, show the planned paths and get explicit user approval first (see `## Safety and Failure Handling`).
 
-**Use sub-agents for parallel file creation.** The targets are independent of each other. Dispatch them concurrently using the Agent tool, then collect results:
+**Use sub-agents for parallel file creation.** Dispatch independent targets concurrently, then collect results:
 
-- **Agent A — Root README.md**: the project's front door, built from the Step 1 summary.
+- **Agent A — Root README.md**: project front door from the Step 1 summary.
 - **Agent B — Component READMEs**: one per module, package, or service found in Step 1.
-- **Agent C — docs/ directory**: only the pages the page-selection rule selects for the Step 1 project type.
+- **Agent C — docs/ directory**: only pages matching the Step 1 project type.
 
-Each agent returns the path(s) of the files it created or updated.
+Each agent returns the paths it created or updated.
 
 ### 3. Create Diagrams
 
-Use Mermaid, embedded directly in Markdown, for architecture, data-flow, and ER diagrams. Draw only components and relationships found in Step 1. The example diagram is in `references/doc-targets.md`.
+Use Mermaid in Markdown for architecture, data-flow, and ER diagrams. Draw only components and relationships found in Step 1. Example diagram: `references/doc-targets.md`.
 
 ### 4. Validate Documentation
 
-Run each check. If a check fails, report the file and the failing reference, correct it, and rerun that check.
+Run each check below. If a check fails, report the file and failing reference, fix it, and rerun (cap at 2 retries; if still failing, mark Step 4 `partial` or `blocked` and report unresolved items).
 
-- [ ] For every relative Markdown link in a changed file, the target path exists.
-- [ ] Every install or quickstart command appears in the project's manifest, scripts, or source. Run it when it is read-only and safe; otherwise label it "not executed" in the final report.
-- [ ] No paragraph is copied verbatim into two changed files; link to one source instead.
-- [ ] Each changed file has exactly one H1, and heading levels never skip a level (for example, H2 directly to H4).
-- [ ] Every replaced or removed existing section has the user's approval (see Safety).
+- [ ] Every relative Markdown link in a changed file resolves to an existing path.
+- [ ] Every install or quickstart command matches the project's manifest, scripts, or source. Run read-only safe checks; label unrun commands "not executed" in Step 5.
+- [ ] No paragraph is duplicated verbatim across changed files; link to one source.
+- [ ] Each changed file has one H1 and never skips heading levels.
+- [ ] Every replaced or removed existing section has user approval (see `## Safety and Failure Handling`).
 - [ ] `git diff --check` exits 0.
 
 ### 5. Report Results
 
-Deliver the final summary as concise text (a short list or table). Do not produce an HTML or multimedia report unless the user asks for one. State these four items:
+Deliver the final summary as concise text (short list or table). Honor an explicit user format request; if unavailable, disclose the limitation and use concise text. State these four items:
 
-- **Result** — complete, partial, or blocked, then every created or changed path.
+- **Result** — `complete`, `partial`, or `blocked`, then every created or changed path.
 - **Evidence** — each Step 4 check with its observed outcome.
-- **Uncertainty** — commands not executed, and any content inferred rather than read from source, labeled as inferred.
-- **Decision** — approvals still needed (replacing or deleting content, committing), or "No approval needed."
+- **Uncertainty** — commands not executed, and inferred content labeled as inferred.
+- **Decision** — approvals needed (replacing/deleting content, committing) or "No approval needed." Name remaining user actions separately.
 
 ## Self-Improve
 

@@ -2,10 +2,10 @@
 name: test-coverage
 description: "Improve test coverage by finding untested branches, error paths, and edge cases. Use when measuring or strengthening a project's tests. Don't use for production debugging, code review, or feature implementation."
 license: Apache-2.0
-effort: high
 metadata:
-  version: 1.5.0
+  version: 1.6.1
   author: Montimage
+  effort: high
 ---
 
 # Test Coverage
@@ -32,7 +32,10 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty, run `git stash` before the sync and `git stash pop` after it. If `origin` is missing or the pull conflicts, stop and ask the user before continuing.
+1. Check modified tracked files: `git status --porcelain --untracked-files=no`. If it prints any line, run `git stash push` (without `-u`; leave untracked files in place).
+2. Run the sync commands above.
+3. If you stashed in step 1, run `git stash pop`.
+4. If `origin` is missing, or the pull or stash pop conflicts, stop and ask the user before continuing.
 
 ## Workflow
 
@@ -93,7 +96,7 @@ Use the project's existing testing framework and follow its conventions. Detect 
 
 - **Agent per test file**: For each source file (or module) that needs new tests, launch a sub-agent to write the test cases. Each agent receives the gap analysis from Step 2 and the project conventions from Step 1. Each agent should return the path of the test file it created or updated.
 
-Collect all agent results, then verify no conflicts between test files (e.g., duplicate test names, shared fixtures).
+Collect all agent results, then verify no conflicts between test files (e.g., duplicate test names, shared fixtures). Before replacing any existing test or shared fixture, show the diff and ask the user to confirm.
 
 For each gap, write focused test cases:
 - One assertion per logical concept (a test can have multiple asserts if they test the same behavior)
@@ -102,10 +105,11 @@ For each gap, write focused test cases:
 
 ### 4. Verify Improvement
 
-Run coverage again with the same command from Step 1 and confirm:
-- New tests pass
-- Coverage percentage increased or the remaining gap is explained
-- Previously uncovered lines are now covered or explicitly reported
+1. Run coverage again with the same command from Step 1 and record its exit code.
+2. Check that the exit code from item 1 is 0. If it is not, read the failing output and apply item 4.
+3. Compare the before/after line and branch percentages and record them for the report table.
+4. If a new test fails due to a test bug, fix the test and rerun (cap at 2 retries). If a failure indicates a production bug or requires changing production code, stop and report the failing test and output — never modify production code without user confirmation.
+5. If a targeted gap stays uncovered, record it with its reason under `Uncertainty`.
 
 Write the final report in the format defined in `references/report-format.md`: Result (status first: complete, partial, or blocked), Evidence (commands, exit codes, before/after table), Uncertainty (uncovered gaps with reasons), and Decision (required approval or `No approval needed.`).
 

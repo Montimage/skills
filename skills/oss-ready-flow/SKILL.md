@@ -2,26 +2,25 @@
 name: oss-ready-flow
 description: "Prepare an end-to-end OSS release flow covering audit, branches, docs, README, publications, and optional Pages. Use when coordinating full OSS prep. Don't use for audit-only checks, single-doc edits, or marketing sites."
 license: Apache-2.0
-effort: high
-dependencies:
-  - oss-ready
 metadata:
-  version: 1.6.0
+  version: 1.7.1
   author: Montimage
+  effort: high
+  dependencies: "oss-ready"
 ---
 
 # OSS Ready Flow
 
 Take a private or internal project to an OSS-ready public repository: the `oss-ready` audit plus branch cleanup, docs, README polish, related publications, and an optional GitHub Pages landing page.
 
-Run the 6 steps **sequentially**, one sub-agent per step. Each step writes a report to `.oss-ready/<step>.md` in the target repo and ends at a **checkpoint**: emit the step's Step Completion Report (templates in `references/expected-output.md`), ask the step's action point (`[yes / skip / stop]`), and wait for the user's answer before the next step starts.
+Run the 6 steps **sequentially**, one sub-agent per step to protect the main context window. Each step writes `.oss-ready/<step>.md` and ends at a **checkpoint**: emit its Step Completion Report (`references/expected-output.md`), ask `[yes / skip / stop]`, and wait before starting the next step.
 
 ## Prerequisites
 
 - `git` and a target repo with at least one commit.
 - Authenticated `gh` for GitHub-side checks. If `gh auth status` fails, mark those checks `n/a` in the report.
 - Write access to the target repo.
-- A clean working tree: `git status --porcelain` prints nothing, or the user approves a stash.
+- A clean tracked tree: `git status --porcelain --untracked-files=no` prints nothing, or the user approves stashing.
 
 If a prerequisite other than `gh` is missing, stop and tell the user.
 
@@ -68,7 +67,10 @@ git fetch origin
 git pull --rebase origin "$branch"
 ```
 
-If the working tree is dirty, stash first, sync, then pop. If `origin` is missing or conflicts occur, stop and ask the user before continuing.
+1. If `git status --porcelain --untracked-files=no` prints any line, run `git stash push` (without `-u`; leave untracked files in place).
+2. Run the sync commands above.
+3. If stashed, run `git stash pop`.
+4. If `origin` is missing or conflicts occur, stop and ask the user.
 
 ## Workflow
 
@@ -91,8 +93,8 @@ Spawn the `general-purpose` sub-agent **Auditor** with the Step 1 brief in `refe
 
 1. Spawn the read-only sub-agent **Branch Analyst** (Step 2 brief).
 2. Emit the Step 2 report.
-3. For each non-protected branch, ask the user with `AskUserQuestion`: merge into main (open PR), delete (local only / local + remote), keep (with reason), or skip for now.
-4. Execute approved actions one at a time. After each action, append its result to `.oss-ready/02-branches.md`.
+3. For each non-protected branch, ask via `AskUserQuestion`: merge (open PR), delete (local / local+remote), keep (with reason), or skip.
+4. Before any branch delete, require the exact Safety Model confirmation (`yes, delete <branch>`, plus `yes, force-delete <branch>` if unmerged). Execute approved actions one at a time and append each result to `.oss-ready/02-branches.md`.
 
 Action point: "Branch cleanup done. Proceed to Step 3 (docs)?"
 
@@ -109,25 +111,31 @@ Action point: "Docs done. Proceed to Step 4 (README)?"
 
 ### 4. README
 
-Spawn **README Polisher** (Step 4 brief). Show the diff; apply it on approval. **Do not commit.** Action point: "README done. Proceed to Step 5 (related publications)?"
+1. Spawn **README Polisher** (Step 4 brief).
+2. Show the diff from `.oss-ready/04-readme-diff.md`.
+3. Apply only on user approval. **Do not commit.**
+4. Emit the Step 4 report and ask: "Proceed to Step 5 (related publications)?"
 
 ### 5. Related Publications
 
 1. Spawn **Publications Researcher** (Step 5 brief).
-2. After its baseline repo scan, pause it and ask the user for known publications.
-3. Ask whether to run an external web search.
-4. Resume the sub-agent with the answers.
-5. Show the proposed `## Related Publications` README section, apply it on approval, and update `.oss-ready/04-readme-diff.md`.
-
-Action point: "Publications done. Add a landing page (Step 6, optional)?"
+2. Pause after its repo scan; ask the user for known publications and whether to run a web search.
+3. Resume the Researcher with their answers.
+4. Show the proposed `## Related Publications` section.
+5. If the user approves it, apply it to the README.
+6. If applied, update `.oss-ready/04-readme-diff.md`.
+7. Emit the Step 5 report and ask: "Add a landing page (Step 6, optional)?"
 
 ### 6. Optional — GitHub Pages Landing Page
 
-If the user opts in, spawn **Landing Page Builder** (Step 6 brief). If the user declines, mark Step 6 `skipped` in the Final Summary.
+If declined, mark Step 6 `skipped` in the Final Summary. If opted in:
+1. Spawn **Landing Page Builder** (Step 6 brief) to write `.oss-ready/06-landing-page.md`.
+2. Apply scaffolded files only after explicit user approval (never enable Pages remotely).
+3. Emit the Step 6 report.
 
 ### 7. Final Summary
 
-After all steps, or after the user stops, emit the Final Summary block from `references/expected-output.md`. It opens with the overall status, labels each step `done | partial | skipped`, and fills all four parts: **Result** (files created or modified), **Evidence** (report path and checks per step), **Uncertainty** (unverified items, labelled apart from verified facts), and **Decision** (approval still needed or "No approval needed", manual follow-ups, and a suggested commit message for the user to run).
+Emit the Final Summary from `references/expected-output.md` (including after an early stop): status first, each step `done | partial | skipped`, **Result**, **Evidence**, **Uncertainty**, and **Decision** (approvals needed or "No approval needed", manual follow-ups, suggested commit).
 
 ## Self-Improve
 
@@ -170,5 +178,3 @@ A run that stops mid-flow is **partial**, not a failure. Step 7 always runs.
 - `references/edge-cases.md` — edge cases and recovery.
 - `references/assets-resolution.md` — the `oss-ready` asset check and copy commands.
 - `references/safety-model.md` — full approval and refusal rules.
-
-`docs/README.md` is human-facing only.

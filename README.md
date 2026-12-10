@@ -114,9 +114,12 @@ The agent picks the matching skill from `description` metadata and runs it.
 supply-chain-audit/
 ├── SKILL.md          # YAML metadata + workflow instructions
 ├── references/       # Loaded on demand (per-ecosystem rules, templates)
-├── scripts/          # Runnable helpers
-├── evals/            # Test prompts + assertions
-└── docs/             # Human-only (README, eval report)
+└── scripts/          # Runnable helpers
+
+supply-chain-audit-docs/   # Human and test material, never installed
+├── README.md
+├── eval-report.md
+└── evals/            # Test prompts + assertions
 ```
 
 Loading is progressive:
@@ -152,7 +155,7 @@ For vulnerabilities here, see [SECURITY.md](SECURITY.md).
 
 ```
 skills/
-├── skills/                       # 9 skills, one per directory
+├── skills/                       # 9 skills, one per directory, each with a <name>-docs/ sibling
 ├── assets/                       # Logo and screenshot assets
 ├── docs/                         # Project documentation
 │   ├── ARCHITECTURE.md
@@ -170,8 +173,9 @@ skills/
 <summary><b>Skill anatomy and progressive disclosure</b></summary>
 
 Each skill ships a `SKILL.md` with YAML frontmatter (`name`, `description`,
-`version`) and a markdown body. The agent reads metadata first; on match it
-loads the body; the body points to `references/` and `scripts/` as needed.
+`license`, and `metadata.version` / `author` / `effort`) and a markdown body.
+The agent reads metadata first; on match it loads the body; the body points
+to `references/` and `scripts/` as needed.
 
 Three levels:
 
@@ -190,7 +194,7 @@ This keeps the context window small even with dozens of installed skills.
 1. Fork.
 2. `git checkout -b feat/your-skill-name`
 3. Create `skills/your-skill-name/SKILL.md` with valid frontmatter.
-4. Add `evals/evals.json` with 2–3 realistic prompts.
+4. Add `skills/your-skill-name-docs/evals/evals.json` with 2–3 realistic prompts (README and evals live in the `-docs` sibling, never in the skill folder).
 5. Conventional commits: `feat(your-skill): ...`
 6. Open a PR.
 

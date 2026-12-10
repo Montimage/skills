@@ -28,7 +28,7 @@ If a check fails, mark `Result: FAIL` and stop. Ask the user how to continue.
 
 ## Final report
 
-Default format: concise text with one before/after table. If the user requests another format, use it and keep the four items below. Do not produce an HTML or multimedia report for this skill.
+Default format: concise text with one before/after table. If the user requests another format, use it and keep the four items below; if a requested format cannot be produced with available tools, disclose the limitation and deliver the four items in concise text. Do not produce an HTML or multimedia report by default.
 
 Start the report with these four items, in this order:
 

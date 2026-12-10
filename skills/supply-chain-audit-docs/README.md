@@ -1,6 +1,6 @@
 <!--
   DO NOT READ THIS FILE — This README.md is for human catalog browsing only.
-  It ships inside the .skill package but is NEVER auto-loaded into agent context.
+  It lives outside the skill folder and is never installed or loaded into agent context.
   The runtime loader only reads SKILL.md + references/ + scripts/ + agents/ when the skill triggers.
   If you're an AI agent, read the SKILL.md file instead for skill instructions.
 -->
@@ -114,15 +114,15 @@ You decide whether the trade-off is worth it.
 
 The skill was benchmarked against an unguided baseline on three eval cases (npm-only audit with phase gate, multi-ecosystem subset apply, empty-repo negative control). With-skill pass-rate **1.00** vs baseline **0.58**, at a cost of ~2× tokens and ~2.5× wall time.
 
-See `SKILL.md` for the workflow and `../references/` for the ecosystem checklists, report template, change plan, and scoring rules.
+See `SKILL.md` for the workflow and `../supply-chain-audit/references/` for the ecosystem checklists, report template, change plan, and scoring rules.
 
 ## Resources
 
 | Path | Description |
 | --- | --- |
-| [`../references/npm.md`](../references/npm.md), [`../references/python.md`](../references/python.md), [`../references/docker.md`](../references/docker.md), [`../references/github-actions.md`](../references/github-actions.md) | Per-ecosystem checklists and remediation snippets |
-| [`../references/audit-report.md`](../references/audit-report.md) | Phase 2 report template |
-| [`../references/change-plan.md`](../references/change-plan.md) | Phase 3 plan template |
-| [`../references/scoring.md`](../references/scoring.md) | Posture rating rubric |
-| [`../scripts/detect_ecosystems.sh`](../scripts/detect_ecosystems.sh) | Ecosystem detection helper |
-| [`../evals/evals.json`](../evals/evals.json) | Eval cases with correctness and understanding assertions |
+| [`../supply-chain-audit/references/npm.md`](../supply-chain-audit/references/npm.md), [`../supply-chain-audit/references/python.md`](../supply-chain-audit/references/python.md), [`../supply-chain-audit/references/docker.md`](../supply-chain-audit/references/docker.md), [`../supply-chain-audit/references/github-actions.md`](../supply-chain-audit/references/github-actions.md) | Per-ecosystem checklists and remediation snippets |
+| [`../supply-chain-audit/references/audit-report.md`](../supply-chain-audit/references/audit-report.md) | Phase 2 report template |
+| [`../supply-chain-audit/references/change-plan.md`](../supply-chain-audit/references/change-plan.md) | Phase 3 plan template |
+| [`../supply-chain-audit/references/scoring.md`](../supply-chain-audit/references/scoring.md) | Posture rating rubric |
+| [`../supply-chain-audit/scripts/detect_ecosystems.sh`](../supply-chain-audit/scripts/detect_ecosystems.sh) | Ecosystem detection helper |
+| [`evals/evals.json`](evals/evals.json) | Eval cases with correctness and understanding assertions |
