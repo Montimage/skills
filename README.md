@@ -173,8 +173,9 @@ skills/
 <summary><b>Skill anatomy and progressive disclosure</b></summary>
 
 Each skill ships a `SKILL.md` with YAML frontmatter (`name`, `description`,
-`version`) and a markdown body. The agent reads metadata first; on match it
-loads the body; the body points to `references/` and `scripts/` as needed.
+`license`, and `metadata.version` / `author` / `effort`) and a markdown body.
+The agent reads metadata first; on match it loads the body; the body points
+to `references/` and `scripts/` as needed.
 
 Three levels:
 

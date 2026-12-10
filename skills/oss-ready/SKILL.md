@@ -3,7 +3,7 @@ name: oss-ready
 description: "Prepare a repository for open-source release with standard files, GitHub templates, and an eight-section readiness audit. Use when making a project public. Don't use for marketing pages, closed code, or docs-only edits."
 license: Apache-2.0
 metadata:
-  version: 1.11.1
+  version: 1.11.2
   author: Montimage
   effort: high
 ---
@@ -43,7 +43,7 @@ git pull --rebase origin "$branch"
 
 First select the execution mode from the user's request:
 
-- **Audit-only mode** ("OSS readiness audit", "audit only", or when scope is uncertain): skip Repo Sync and Steps 0–4; run Step 1, Step 5 (read-only), and Step 6, then offer to run Steps 0–4.
+- **Audit-only mode** ("OSS readiness audit", "audit only", or when scope is uncertain): skip Repo Sync, Step 0, and Steps 2–4; run Step 1, Step 5 (read-only), and Step 6, then offer to run Steps 0 and 2–4.
 - **Full setup mode** (default — "make this open source", "prepare for public release"): run Repo Sync, Steps 0–4 (modification window), Step 5 (read-only audit), and Step 6.
 
 After each completed step (Steps 1–5), emit a compact Step Completion Report (`√` pass, `×` fail, `—` context) with the step name, files read/changed, key check results, and `Result: PASS | FAIL | PARTIAL`; Step 6 emits the full 8-section status block.

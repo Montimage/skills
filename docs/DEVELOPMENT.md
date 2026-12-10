@@ -24,7 +24,7 @@
 Refer to the [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) skill for a comprehensive guide. The key steps are:
 
 1. Create a directory under `skills/`
-2. Write a `SKILL.md` with YAML frontmatter (`name`, `version`, `description`)
+2. Write a `SKILL.md` with YAML frontmatter: `name`, `description`, `license`, and `metadata` (`version`, `author`, `effort`). Put the skill's README and evals in a sibling `skills/<name>-docs/` folder, never inside the skill folder.
 3. Add optional `scripts/`, `references/`, and `assets/` directories
 4. Test by installing locally and invoking via Claude Code
 
